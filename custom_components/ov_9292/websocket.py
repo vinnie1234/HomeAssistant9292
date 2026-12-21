@@ -38,6 +38,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_journey)
     websocket_api.async_register_command(hass, ws_locations)
+    websocket_api.async_register_command(hass, ws_list_routes)
     websocket_api.async_register_command(hass, ws_save_route)
     websocket_api.async_register_command(hass, ws_delete_route)
 
@@ -68,6 +69,17 @@ def _update_routes(hass: HomeAssistant, entry, routes: list[dict]) -> None:
     hass.config_entries.async_update_entry(
         entry, options={**entry.data, **entry.options, CONF_ROUTES: routes}
     )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/list_routes"})
+@callback
+def ws_list_routes(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "9292 OV is not loaded")
+        return
+    routes = {**entry.data, **entry.options}.get(CONF_ROUTES, [])
+    connection.send_result(msg["id"], routes)
 
 
 @websocket_api.require_admin
